@@ -16,6 +16,11 @@ if (string.IsNullOrWhiteSpace(connectionString))
 builder.Services.AddDbContext<BibliotecaContext>(options =>
     options.UseMySql(connectionString, new MySqlServerVersion(new Version(8, 0))));
 
+// CORS abierto solo para desarrollo (permite usar la app Flutter en versión web)
+builder.Services.AddCors(options =>
+    options.AddPolicy("Desarrollo", policy =>
+        policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod()));
+
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
@@ -31,6 +36,7 @@ using (var scope = app.Services.CreateScope())
 
 if (app.Environment.IsDevelopment())
 {
+    app.UseCors("Desarrollo");
     app.UseSwagger();
     app.UseSwaggerUI(c =>
     {
