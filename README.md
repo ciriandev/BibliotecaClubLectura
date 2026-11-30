@@ -28,6 +28,16 @@ flowchart LR
 
 ---
 
+## 📱 La app que la consume
+
+Capturas de [BibliotecaClubLecturaApp](https://github.com/ciriandev/BibliotecaClubLecturaApp) (Flutter) funcionando contra esta API:
+
+| Inicio | Libros | Detalle | Préstamos | Usuarios |
+|:---:|:---:|:---:|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ciriandev/BibliotecaClubLecturaApp/main/docs/capturas/01_inicio.png" width="160"> | <img src="https://raw.githubusercontent.com/ciriandev/BibliotecaClubLecturaApp/main/docs/capturas/02_libros.png" width="160"> | <img src="https://raw.githubusercontent.com/ciriandev/BibliotecaClubLecturaApp/main/docs/capturas/03_detalle.png" width="160"> | <img src="https://raw.githubusercontent.com/ciriandev/BibliotecaClubLecturaApp/main/docs/capturas/04_prestamos.png" width="160"> | <img src="https://raw.githubusercontent.com/ciriandev/BibliotecaClubLecturaApp/main/docs/capturas/05_usuarios.png" width="160"> |
+
+---
+
 ## 🚀 Puesta en marcha
 
 ### Opción A · Docker (recomendada)
