@@ -1,4 +1,5 @@
 using BibliotecaAPI.Data;
+using BibliotecaAPI.DTOs;
 using BibliotecaAPI.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -20,14 +21,22 @@ namespace BibliotecaAPI.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<Prestado>>> GetPrestamos()
         {
-            return await _context.Prestados.ToListAsync();
+            return await _context.Prestados
+                .Include(p => p.Libro)
+                .Include(p => p.Usuario)
+                .AsNoTracking()
+                .ToListAsync();
         }
 
         // GET: api/prestamos/{id}
         [HttpGet("{id}")]
         public async Task<ActionResult<Prestado>> GetPrestamo(int id)
         {
-            var prestamo = await _context.Prestados.FindAsync(id);
+            var prestamo = await _context.Prestados
+                .Include(p => p.Libro)
+                .Include(p => p.Usuario)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(p => p.PrestadosId == id);
 
             if (prestamo == null)
             {
@@ -39,43 +48,55 @@ namespace BibliotecaAPI.Controllers
 
         // POST: api/prestamos
         [HttpPost]
-        public async Task<ActionResult<Prestado>> PostPrestado(Prestado prestado)
+        public async Task<ActionResult<Prestado>> PostPrestamo(PrestamoDTO dto)
         {
-            _context.Prestados.Add(prestado);
+            var error = await ValidarReferencias(dto);
+            if (error != null)
+            {
+                return error;
+            }
+
+            var prestamo = new Prestado
+            {
+                LibrosId = dto.LibrosId,
+                UsuariosId = dto.UsuariosId,
+                FechaPrestamo = dto.FechaPrestamo,
+                FechaDevolucion = dto.FechaDevolucion,
+                Estado = dto.Estado
+            };
+
+            _context.Prestados.Add(prestamo);
             await _context.SaveChangesAsync();
 
-            return CreatedAtAction(nameof(GetPrestamo), new { id = prestado.LibrosId }, prestado);
+            return CreatedAtAction(nameof(GetPrestamo), new { id = prestamo.PrestadosId }, prestamo);
         }
 
         // PUT: api/prestamos/{id}
         [HttpPut("{id}")]
-        public async Task<IActionResult> PutPrestamo(int id, Prestado prestado)
+        public async Task<IActionResult> PutPrestamo(int id, PrestamoDTO dto)
         {
-            if (id != prestado.LibrosId)
+            var prestamo = await _context.Prestados.FindAsync(id);
+            if (prestamo == null)
             {
-                return BadRequest();
+                return NotFound();
             }
 
-            _context.Entry(prestado).State = EntityState.Modified;
+            var error = await ValidarReferencias(dto);
+            if (error != null)
+            {
+                return error;
+            }
 
-            try
-            {
-                await _context.SaveChangesAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (!PrestamoExits(id))
-                {
-                    return NotFound();
-                }
-                else
-                {
-                    throw;
-                }
-            }
+            prestamo.LibrosId = dto.LibrosId;
+            prestamo.UsuariosId = dto.UsuariosId;
+            prestamo.FechaPrestamo = dto.FechaPrestamo;
+            prestamo.FechaDevolucion = dto.FechaDevolucion;
+            prestamo.Estado = dto.Estado;
+
+            await _context.SaveChangesAsync();
 
             return NoContent();
-        }        
+        }
 
         // DELETE: api/prestamos/{id}
         [HttpDelete("{id}")]
@@ -93,9 +114,19 @@ namespace BibliotecaAPI.Controllers
             return NoContent();
         }
 
-        private bool PrestamoExits(int id)
-        {            
-            return _context.Prestados.Any(e => e.PrestadosId == id);
+        private async Task<ActionResult?> ValidarReferencias(PrestamoDTO dto)
+        {
+            if (!await _context.Libros.AnyAsync(l => l.LibrosId == dto.LibrosId))
+            {
+                return BadRequest($"No existe el libro con id {dto.LibrosId}.");
+            }
+
+            if (!await _context.Usuarios.AnyAsync(u => u.UsuariosId == dto.UsuariosId))
+            {
+                return BadRequest($"No existe el usuario con id {dto.UsuariosId}.");
+            }
+
+            return null;
         }
     }
 }

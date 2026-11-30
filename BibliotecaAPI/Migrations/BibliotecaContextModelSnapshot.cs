@@ -3,6 +3,7 @@ using System;
 using BibliotecaAPI.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 #nullable disable
@@ -16,14 +17,18 @@ namespace BibliotecaAPI.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "6.0.0")
+                .HasAnnotation("ProductVersion", "9.0.0")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
+
+            MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
 
             modelBuilder.Entity("BibliotecaAPI.Models.Donacion", b =>
                 {
                     b.Property<int>("DonacionesId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("DonacionesId"));
 
                     b.Property<int>("CantidadDonada")
                         .HasColumnType("int");
@@ -51,6 +56,8 @@ namespace BibliotecaAPI.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("LibrosId"));
+
                     b.Property<string>("Autor")
                         .IsRequired()
                         .HasColumnType("longtext");
@@ -76,6 +83,8 @@ namespace BibliotecaAPI.Migrations
                     b.Property<int>("PrestadosId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("PrestadosId"));
 
                     b.Property<string>("Estado")
                         .IsRequired()
@@ -107,6 +116,8 @@ namespace BibliotecaAPI.Migrations
                     b.Property<int>("UsuariosId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("UsuariosId"));
 
                     b.Property<string>("Apellido")
                         .IsRequired()

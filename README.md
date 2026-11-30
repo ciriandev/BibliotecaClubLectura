@@ -1,73 +1,157 @@
-# BibliotecaClubLectura
+# 📚 Biblioteca Club de Lectura — API REST
 
-## Estructura de la Base de Datos
+API REST para gestionar la biblioteca de un club de lectura: **libros, usuarios, préstamos y donaciones**.
+Es el backend de la app móvil [BibliotecaClubLecturaApp](https://github.com/ciriandev/BibliotecaClubLecturaApp) (Flutter).
 
-Este proyecto utiliza una base de datos MySQL para gestionar una biblioteca. A continuación, se detalla la estructura de las tablas:
-
-### Tabla: `libros`
-
-Almacena información sobre los libros disponibles en la biblioteca.
-
-| Campo           | Tipo de Datos      | Restricciones                      |
-|------------------|--------------------|------------------------------------|
-| `librosid`       | INT               | PRIMARY KEY, AUTO_INCREMENT        |
-| `titulo`         | VARCHAR(255)      | NOT NULL                           |
-| `autor`          | VARCHAR(255)      | NOT NULL                           |
-| `isbn`           | VARCHAR(13)       | UNIQUE                             |
-| `genero`         | VARCHAR(100)      | NULLABLE                           |
-| `año_publicacion`| YEAR              | NULLABLE                           |
-| `cantidad`       | INT               | DEFAULT 1, NOT NULL                |
+![.NET](https://img.shields.io/badge/.NET-9-512BD4?logo=dotnet)
+![C#](https://img.shields.io/badge/C%23-239120?logo=csharp&logoColor=white)
+![EF Core](https://img.shields.io/badge/EF%20Core-9-512BD4)
+![MySQL](https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
+![Swagger](https://img.shields.io/badge/Swagger-85EA2D?logo=swagger&logoColor=black)
 
 ---
 
-### Tabla: `donaciones`
+## 🧱 Arquitectura
 
-Registra las donaciones de libros realizadas por personas o entidades.
+```mermaid
+flowchart LR
+    App["📱 App Flutter<br/>(BibliotecaClubLecturaApp)"] -- HTTP / JSON --> API["⚙️ API REST<br/>ASP.NET Core 9"]
+    API -- Entity Framework Core --> DB[("🗄️ MySQL 8")]
+```
 
-| Campo             | Tipo de Datos      | Restricciones                      |
-|--------------------|--------------------|------------------------------------|
-| `donacionesid`     | INT               | PRIMARY KEY, AUTO_INCREMENT        |
-| `librosid`         | INT               | FOREIGN KEY REFERENCES `libros`    |
-| `donante`          | VARCHAR(255)      | NOT NULL                           |
-| `fecha_donacion`   | DATE              | NOT NULL                           |
-| `cantidad_donada`  | INT               | NOT NULL                           |
-
----
-
-### Tabla: `prestados`
-
-Registra los libros prestados a los usuarios.
-
-| Campo             | Tipo de Datos      | Restricciones                      |
-|--------------------|--------------------|------------------------------------|
-| `prestadosid`      | INT               | PRIMARY KEY, AUTO_INCREMENT        |
-| `librosid`         | INT               | FOREIGN KEY REFERENCES `libros`    |
-| `usuariosid`       | INT               | FOREIGN KEY REFERENCES `usuarios`  |
-| `usuario`          | VARCHAR(255)      | NOT NULL                           |
-| `fecha_prestamo`   | DATE              | NOT NULL                           |
-| `fecha_devolucion` | DATE              | NULLABLE                           |
-| `estado`           | ENUM              | DEFAULT 'prestado', NOT NULL (`prestado`, `devuelto`, `atrasado`) |
+- **ASP.NET Core 9** con controladores y documentación automática con **Swagger / OpenAPI**.
+- **Entity Framework Core 9** (proveedor Pomelo MySQL) con **migraciones**, que se aplican solas al arrancar.
+- **DTOs con validación**: el cliente no tiene que enviar entidades completas, y los datos incorrectos se rechazan con `400 Bad Request`.
+- **Configuración sin secretos en el repositorio**: la cadena de conexión llega por *user-secrets* o variable de entorno.
+- **Docker Compose** para levantar API y base de datos con un solo comando.
 
 ---
 
-### Tabla: `usuarios`
+## 🚀 Puesta en marcha
 
-Almacena información de los usuarios registrados en la biblioteca.
+### Opción A · Docker (recomendada)
 
-| Campo             | Tipo de Datos      | Restricciones                      |
-|--------------------|--------------------|------------------------------------|
-| `usuariosid`       | INT               | PRIMARY KEY, AUTO_INCREMENT        |
-| `nombre`           | VARCHAR(255)      | NOT NULL                           |
-| `apellido`         | VARCHAR(255)      | NOT NULL                           |
-| `email`            | VARCHAR(255)      | UNIQUE, NOT NULL                   |
-| `telefono`         | VARCHAR(15)       | UNIQUE, NULLABLE                   |
-| `direccion`        | TEXT              | NULLABLE                           |
-| `fecha_registro`   | DATE              | DEFAULT CURRENT_DATE               |
+Requisitos: [Docker Desktop](https://www.docker.com/products/docker-desktop/).
+
+```bash
+docker compose up --build
+```
+
+Abre **http://localhost:5067** y verás Swagger para probar todos los endpoints.
+
+### Opción B · En local con tu propio MySQL
+
+Requisitos: [.NET 9 SDK](https://dotnet.microsoft.com/download) y MySQL 8.
+
+```bash
+cd BibliotecaAPI
+dotnet user-secrets set "ConnectionStrings:BibliotecaDatabase" "server=localhost;database=biblioteca_clublectura;user=TU_USUARIO;password=TU_CONTRASEÑA"
+dotnet run --launch-profile http
+```
+
+La base de datos y las tablas se crean automáticamente la primera vez.
 
 ---
 
-### Relaciones entre Tablas
+## 📡 Endpoints
 
-- `libros` tiene una relación **uno-a-muchos** con `donaciones`.
-- `libros` tiene una relación **uno-a-muchos** con `prestados`.
-- `usuarios` tiene una relación **uno-a-muchos** con `prestados`.
+Todos siguen el mismo patrón CRUD:
+
+| Recurso | Ruta | Operaciones |
+|---|---|---|
+| Libros | `/api/libros` | `GET` · `GET /{id}` · `POST` · `PUT /{id}` · `DELETE /{id}` |
+| Usuarios | `/api/usuarios` | `GET` · `GET /{id}` · `POST` · `PUT /{id}` · `DELETE /{id}` |
+| Préstamos | `/api/prestamos` | `GET` · `GET /{id}` · `POST` · `PUT /{id}` · `DELETE /{id}` |
+| Donaciones | `/api/donaciones` | `GET` · `GET /{id}` · `POST` · `PUT /{id}` · `DELETE /{id}` |
+
+- Los préstamos se devuelven con los datos del **libro y del usuario** incluidos.
+- Crear un préstamo o una donación sobre un libro o usuario que no existe devuelve `400` con un mensaje claro.
+
+En [`BibliotecaAPI/BibliotecaAPI.http`](BibliotecaAPI/BibliotecaAPI.http) tienes peticiones de ejemplo listas para lanzar desde Visual Studio o VS Code.
+
+Ejemplo: registrar un préstamo
+
+```http
+POST /api/prestamos
+Content-Type: application/json
+
+{
+  "librosId": 1,
+  "usuariosId": 1,
+  "fechaPrestamo": "2025-01-15",
+  "estado": "Prestado"
+}
+```
+
+---
+
+## 🗄️ Modelo de datos
+
+```mermaid
+erDiagram
+    LIBROS ||--o{ PRESTADOS : "se presta en"
+    USUARIOS ||--o{ PRESTADOS : "pide"
+    LIBROS ||--o{ DONACIONES : "recibe"
+
+    LIBROS {
+        int LibrosId PK
+        string Titulo
+        string Autor
+        string ISBN
+        int Cantidad
+    }
+    USUARIOS {
+        int UsuariosId PK
+        string Nombre
+        string Apellido
+        string Email
+        string Telefono
+    }
+    PRESTADOS {
+        int PrestadosId PK
+        int LibrosId FK
+        int UsuariosId FK
+        datetime FechaPrestamo
+        datetime FechaDevolucion "opcional"
+        string Estado
+    }
+    DONACIONES {
+        int DonacionesId PK
+        int LibrosId FK
+        string Donante
+        datetime FechaDonacion
+        int CantidadDonada
+    }
+```
+
+---
+
+## 📁 Estructura
+
+```
+BibliotecaAPI/
+├── Controllers/   # Endpoints REST (Libros, Usuarios, Préstamos, Donaciones)
+├── DTOs/          # Objetos de entrada con validación
+├── Data/          # DbContext y configuración de relaciones
+├── Migrations/    # Migraciones de Entity Framework
+├── Models/        # Entidades
+├── Dockerfile
+└── Program.cs
+docker-compose.yml
+```
+
+---
+
+## 🛣️ Próximos pasos
+
+- [ ] Lógica de stock: que préstamos y donaciones actualicen los ejemplares disponibles
+- [ ] Tests de integración con xUnit
+- [ ] Autenticación con JWT
+- [ ] Paginación y búsqueda en `GET /api/libros`
+
+---
+
+## 👤 Autor
+
+**Roberto Abalo**, desarrollador Full Stack .NET · [GitHub](https://github.com/ciriandev) · [LinkedIn](https://www.linkedin.com/in/roberto-abalo-rodr%C3%ADguez-25a79a3b/)

@@ -1,6 +1,53 @@
-@BibliotecaAPI_HostAddress = http://localhost:5067
+@host = http://localhost:5067
 
-GET {{BibliotecaAPI_HostAddress}}/weatherforecast/
+### Listar libros
+GET {{host}}/api/libros
 Accept: application/json
 
-###
+### Crear libro
+POST {{host}}/api/libros
+Content-Type: application/json
+
+{
+  "titulo": "Cien años de soledad",
+  "autor": "Gabriel García Márquez",
+  "isbn": "9780307474728",
+  "cantidad": 2
+}
+
+### Crear usuario
+POST {{host}}/api/usuarios
+Content-Type: application/json
+
+{
+  "nombre": "Ana",
+  "apellido": "López",
+  "email": "ana@example.com",
+  "telefono": "600000000"
+}
+
+### Registrar donación
+POST {{host}}/api/donaciones
+Content-Type: application/json
+
+{
+  "librosId": 1,
+  "donante": "Biblioteca municipal",
+  "fechaDonacion": "2025-01-10",
+  "cantidadDonada": 3
+}
+
+### Registrar préstamo
+POST {{host}}/api/prestamos
+Content-Type: application/json
+
+{
+  "librosId": 1,
+  "usuariosId": 1,
+  "fechaPrestamo": "2025-01-15",
+  "estado": "Prestado"
+}
+
+### Listar préstamos (incluye libro y usuario)
+GET {{host}}/api/prestamos
+Accept: application/json

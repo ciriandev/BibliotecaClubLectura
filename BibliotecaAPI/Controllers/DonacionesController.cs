@@ -8,7 +8,6 @@ namespace BibliotecaAPI.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-
     public class DonacionesController : ControllerBase
     {
         private readonly BibliotecaContext _context;
@@ -22,7 +21,7 @@ namespace BibliotecaAPI.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<Donacion>>> GetDonaciones()
         {
-            return await _context.Donaciones.ToListAsync();
+            return await _context.Donaciones.AsNoTracking().ToListAsync();
         }
 
         // GET: api/donaciones/{id}
@@ -41,14 +40,19 @@ namespace BibliotecaAPI.Controllers
 
         // POST: api/donaciones
         [HttpPost]
-        public async Task<ActionResult<Donacion>> PostDonacion(DonacionDTO donacionDTO)
+        public async Task<ActionResult<Donacion>> PostDonacion(DonacionDTO dto)
         {
+            if (!await _context.Libros.AnyAsync(l => l.LibrosId == dto.LibrosId))
+            {
+                return BadRequest($"No existe el libro con id {dto.LibrosId}.");
+            }
+
             var donacion = new Donacion
             {
-                LibrosId = donacionDTO.LibrosId,
-                Donante = donacionDTO.Donante,
-                FechaDonacion = donacionDTO.FechaDonacion,
-                CantidadDonada = donacionDTO.CantidadDonada
+                LibrosId = dto.LibrosId,
+                Donante = dto.Donante,
+                FechaDonacion = dto.FechaDonacion,
+                CantidadDonada = dto.CantidadDonada
             };
 
             _context.Donaciones.Add(donacion);
@@ -59,40 +63,25 @@ namespace BibliotecaAPI.Controllers
 
         // PUT: api/donaciones/{id}
         [HttpPut("{id}")]
-        public async Task<IActionResult> PutDonacion(int id, DonacionDTO donacionDto)
+        public async Task<IActionResult> PutDonacion(int id, DonacionDTO dto)
         {
-            if (id <= 0)
-            {
-                return BadRequest();
-            }
-
             var donacion = await _context.Donaciones.FindAsync(id);
             if (donacion == null)
             {
                 return NotFound();
             }
 
-            donacion.LibrosId = donacionDto.LibrosId;
-            donacion.FechaDonacion = donacionDto.FechaDonacion;
-            donacion.CantidadDonada = donacionDto.CantidadDonada;
-
-            _context.Entry(donacion).State = EntityState.Modified;
-
-            try
+            if (!await _context.Libros.AnyAsync(l => l.LibrosId == dto.LibrosId))
             {
-                await _context.SaveChangesAsync();
+                return BadRequest($"No existe el libro con id {dto.LibrosId}.");
             }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (!DonacionExists(id))
-                {
-                    return NotFound();
-                }
-                else
-                {
-                    throw;
-                }
-            }
+
+            donacion.LibrosId = dto.LibrosId;
+            donacion.Donante = dto.Donante;
+            donacion.FechaDonacion = dto.FechaDonacion;
+            donacion.CantidadDonada = dto.CantidadDonada;
+
+            await _context.SaveChangesAsync();
 
             return NoContent();
         }
@@ -111,11 +100,6 @@ namespace BibliotecaAPI.Controllers
             await _context.SaveChangesAsync();
 
             return NoContent();
-        }
-
-        private bool DonacionExists(int id)
-        {
-            return _context.Donaciones.Any(e => e.DonacionesId == id);
         }
     }
 }

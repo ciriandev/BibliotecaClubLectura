@@ -1,0 +1,17 @@
+# Compilación .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+.vscode/
+.idea/
+
+# Configuración local / secretos
+appsettings.Local.json
+*.env
+.env
+
+# Sistema
+Thumbs.db
+.DS_Store
