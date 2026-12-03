@@ -48,4 +48,4 @@ jobs:
         run: dotnet build BibliotecaClubLectura.sln --configuration Release --no-restore
 
       - name: Ejecutar tests
-        run: dotnet test BibliotecaClubLectura.sln --configuration Release --no-build --logger "console;verbosity=normal"
+        run: dotnet test BibliotecaClubLectura.sln --configuration Release --no-build --logger "console;verbosity=normal" --logger GitHubActions
