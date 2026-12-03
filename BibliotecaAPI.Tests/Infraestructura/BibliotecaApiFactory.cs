@@ -30,8 +30,10 @@ public class BibliotecaApiFactory : WebApplicationFactory<Program>, IAsyncLifeti
                 "por ejemplo: server=localhost;user=root;password=TU_CONTRASEÑA");
         }
 
-        // Una base de datos distinta en cada ejecución: los tests nunca tocan datos reales
-        var baseDeDatos = $"biblioteca_test_{Guid.NewGuid():N}";
+        // Una base de datos distinta en cada ejecución: los tests nunca tocan datos reales.
+        // Nombre corto a propósito: EF Core crea un bloqueo "__<base de datos>_EFMigrationsLock"
+        // al migrar, y MySQL no admite nombres de bloqueo de más de 64 caracteres.
+        var baseDeDatos = $"bib_test_{Guid.NewGuid().ToString("N")[..12]}";
         _cadenaConexion = $"{servidor.TrimEnd(';')};database={baseDeDatos}";
     }
 
