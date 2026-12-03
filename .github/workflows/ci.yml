@@ -1,0 +1,51 @@
+# Integración continua: en cada push o pull request a main,
+# GitHub compila la solución y ejecuta los tests contra un MySQL real.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    name: Compilar y testear
+    runs-on: ubuntu-latest
+
+    # Base de datos MySQL temporal solo para los tests (se destruye al acabar)
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci_root_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    env:
+      # Conexión que usan los tests (ver BibliotecaApiFactory)
+      BIBLIOTECA_TEST_MYSQL: server=127.0.0.1;port=3306;user=root;password=ci_root_test
+      DOTNET_NOLOGO: true
+
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Instalar .NET 9
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Restaurar paquetes NuGet
+        run: dotnet restore BibliotecaClubLectura.sln
+
+      - name: Compilar
+        run: dotnet build BibliotecaClubLectura.sln --configuration Release --no-restore
+
+      - name: Ejecutar tests
+        run: dotnet test BibliotecaClubLectura.sln --configuration Release --no-build --logger "console;verbosity=normal"

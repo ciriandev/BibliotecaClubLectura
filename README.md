@@ -3,6 +3,7 @@
 API REST para gestionar la biblioteca de un club de lectura: **libros, usuarios, préstamos y donaciones**.
 Es el backend de la app móvil [BibliotecaClubLecturaApp](https://github.com/ciriandev/BibliotecaClubLecturaApp) (Flutter).
 
+[![CI](https://github.com/ciriandev/BibliotecaClubLectura/actions/workflows/ci.yml/badge.svg)](https://github.com/ciriandev/BibliotecaClubLectura/actions/workflows/ci.yml)
 ![.NET](https://img.shields.io/badge/.NET-9-512BD4?logo=dotnet)
 ![C#](https://img.shields.io/badge/C%23-239120?logo=csharp&logoColor=white)
 ![EF Core](https://img.shields.io/badge/EF%20Core-9-512BD4)
@@ -25,6 +26,7 @@ flowchart LR
 - **DTOs con validación**: el cliente no tiene que enviar entidades completas, y los datos incorrectos se rechazan con `400 Bad Request`.
 - **Configuración sin secretos en el repositorio**: la cadena de conexión llega por *user-secrets* o variable de entorno.
 - **Docker Compose** para levantar API y base de datos con un solo comando.
+- **Tests de integración** con xUnit contra un MySQL real, ejecutados en cada push con **GitHub Actions**.
 
 ---
 
@@ -61,6 +63,25 @@ dotnet run --launch-profile http
 ```
 
 La base de datos y las tablas se crean automáticamente la primera vez.
+
+---
+
+## 🧪 Tests
+
+El proyecto `BibliotecaAPI.Tests` contiene **tests de integración con xUnit**: cada test arranca la API completa en memoria con `WebApplicationFactory` y le hace peticiones HTTP reales.
+
+- Usan un **MySQL de verdad**: cada ejecución crea una base de datos temporal con nombre único (aplicando las migraciones) y la borra al terminar.
+- Cubren el CRUD de libros, usuarios, préstamos y donaciones, la validación de los DTOs (`400 Bad Request`) y los casos de recurso inexistente (`404`).
+- Incluyen un **test de regresión** para un bug corregido (borrar un usuario eliminaba un libro).
+
+Para ejecutarlos en local, indica la conexión a tu servidor MySQL (sin base de datos) en una variable de entorno:
+
+```powershell
+$env:BIBLIOTECA_TEST_MYSQL = "server=localhost;user=root;password=TU_CONTRASEÑA"
+dotnet test
+```
+
+En GitHub, el workflow [`ci.yml`](.github/workflows/ci.yml) levanta un contenedor de MySQL 8, compila la solución y ejecuta los tests en cada push y pull request.
 
 ---
 
@@ -140,6 +161,8 @@ erDiagram
 ## 📁 Estructura
 
 ```
+.github/workflows/ci.yml   # Pipeline de integración continua
+BibliotecaClubLectura.sln
 BibliotecaAPI/
 ├── Controllers/   # Endpoints REST (Libros, Usuarios, Préstamos, Donaciones)
 ├── DTOs/          # Objetos de entrada con validación
@@ -148,6 +171,9 @@ BibliotecaAPI/
 ├── Models/        # Entidades
 ├── Dockerfile
 └── Program.cs
+BibliotecaAPI.Tests/
+├── Infraestructura/   # WebApplicationFactory y base de datos temporal
+└── *Tests.cs          # Tests de integración por recurso
 docker-compose.yml
 ```
 
@@ -156,7 +182,7 @@ docker-compose.yml
 ## 🛣️ Próximos pasos
 
 - [ ] Lógica de stock: que préstamos y donaciones actualicen los ejemplares disponibles
-- [ ] Tests de integración con xUnit
+- [x] Tests de integración con xUnit y CI con GitHub Actions
 - [ ] Autenticación con JWT
 - [ ] Paginación y búsqueda en `GET /api/libros`
 
