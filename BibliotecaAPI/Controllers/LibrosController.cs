@@ -1,5 +1,7 @@
-using BibliotecaAPI.Data;
+﻿using BibliotecaAPI.Data;
+using BibliotecaAPI.DTOs;
 using BibliotecaAPI.Models;
+using BibliotecaAPI.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,10 +12,12 @@ namespace BibliotecaAPI.Controllers
     public class LibrosController : ControllerBase
     {
         private readonly BibliotecaContext _context;
+        private readonly StockService _stock;
 
-        public LibrosController(BibliotecaContext context)
+        public LibrosController(BibliotecaContext context, StockService stock)
         {
             _context = context;
+            _stock = stock;
         }
 
         // GET: api/libros
@@ -35,6 +39,19 @@ namespace BibliotecaAPI.Controllers
             }
 
             return libro;
+        }
+
+        // GET: api/libros/{id}/disponibilidad
+        [HttpGet("{id}/disponibilidad")]
+        public async Task<ActionResult<DisponibilidadDTO>> GetDisponibilidad(int id)
+        {
+            var disponibilidad = await _stock.ObtenerDisponibilidadAsync(id);
+            if (disponibilidad == null)
+            {
+                return NotFound();
+            }
+
+            return disponibilidad;
         }
 
         // POST: api/libros

@@ -1,6 +1,7 @@
-using BibliotecaAPI.Data;
+﻿using BibliotecaAPI.Data;
 using BibliotecaAPI.DTOs;
 using BibliotecaAPI.Models;
+using BibliotecaAPI.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,10 +12,12 @@ namespace BibliotecaAPI.Controllers
     public class PrestamosController : ControllerBase
     {
         private readonly BibliotecaContext _context;
+        private readonly StockService _stock;
 
-        public PrestamosController(BibliotecaContext context)
+        public PrestamosController(BibliotecaContext context, StockService stock)
         {
             _context = context;
+            _stock = stock;
         }
 
         // GET: api/prestamos
@@ -56,6 +59,12 @@ namespace BibliotecaAPI.Controllers
                 return error;
             }
 
+            var sinStock = await _stock.ComprobarPrestamoAsync(dto.LibrosId, dto.Estado);
+            if (sinStock != null)
+            {
+                return Conflict(sinStock);
+            }
+
             var prestamo = new Prestado
             {
                 LibrosId = dto.LibrosId,
@@ -85,6 +94,12 @@ namespace BibliotecaAPI.Controllers
             if (error != null)
             {
                 return error;
+            }
+
+            var sinStock = await _stock.ComprobarPrestamoAsync(dto.LibrosId, dto.Estado, prestamoId: id);
+            if (sinStock != null)
+            {
+                return Conflict(sinStock);
             }
 
             prestamo.LibrosId = dto.LibrosId;

@@ -1,10 +1,10 @@
-# Integración continua: en cada push o pull request a main,
+# Integración continua: en cada push (a cualquier rama) o pull request a main,
 # GitHub compila la solución y ejecuta los tests contra un MySQL real.
 name: CI
 
 on:
   push:
-    branches: [main]
+    branches: ['**']   # cualquier rama: así se ven los tests de una rama antes de unirla a main
   pull_request:
     branches: [main]
 

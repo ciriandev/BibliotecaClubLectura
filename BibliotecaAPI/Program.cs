@@ -1,4 +1,5 @@
 using BibliotecaAPI.Data;
+using BibliotecaAPI.Services;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -20,6 +21,9 @@ builder.Services.AddDbContext<BibliotecaContext>(options =>
 builder.Services.AddCors(options =>
     options.AddPolicy("Desarrollo", policy =>
         policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod()));
+
+// Reglas de stock (una instancia por petición, igual que el DbContext que utiliza)
+builder.Services.AddScoped<StockService>();
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();

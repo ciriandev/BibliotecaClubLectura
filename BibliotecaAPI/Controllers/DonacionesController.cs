@@ -1,6 +1,7 @@
-using BibliotecaAPI.Data;
+﻿using BibliotecaAPI.Data;
 using BibliotecaAPI.DTOs;
 using BibliotecaAPI.Models;
+using BibliotecaAPI.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,10 +12,12 @@ namespace BibliotecaAPI.Controllers
     public class DonacionesController : ControllerBase
     {
         private readonly BibliotecaContext _context;
+        private readonly StockService _stock;
 
-        public DonacionesController(BibliotecaContext context)
+        public DonacionesController(BibliotecaContext context, StockService stock)
         {
             _context = context;
+            _stock = stock;
         }
 
         // GET: api/donaciones
@@ -55,6 +58,8 @@ namespace BibliotecaAPI.Controllers
                 CantidadDonada = dto.CantidadDonada
             };
 
+            await _stock.AjustarEjemplaresAsync(dto.LibrosId, dto.CantidadDonada);
+
             _context.Donaciones.Add(donacion);
             await _context.SaveChangesAsync();
 
@@ -76,6 +81,14 @@ namespace BibliotecaAPI.Controllers
                 return BadRequest($"No existe el libro con id {dto.LibrosId}.");
             }
 
+            // Se deshace la donación anterior y se aplica la nueva (puede cambiar de libro)
+            await _stock.AjustarEjemplaresAsync(dto.LibrosId, dto.CantidadDonada);
+            var conflicto = await _stock.AjustarEjemplaresAsync(donacion.LibrosId, -donacion.CantidadDonada);
+            if (conflicto != null)
+            {
+                return Conflict(conflicto);
+            }
+
             donacion.LibrosId = dto.LibrosId;
             donacion.Donante = dto.Donante;
             donacion.FechaDonacion = dto.FechaDonacion;
@@ -94,6 +107,12 @@ namespace BibliotecaAPI.Controllers
             if (donacion == null)
             {
                 return NotFound();
+            }
+
+            var conflicto = await _stock.AjustarEjemplaresAsync(donacion.LibrosId, -donacion.CantidadDonada);
+            if (conflicto != null)
+            {
+                return Conflict(conflicto);
             }
 
             _context.Donaciones.Remove(donacion);

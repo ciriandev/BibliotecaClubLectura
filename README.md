@@ -96,8 +96,17 @@ Todos siguen el mismo patrón CRUD:
 | Préstamos | `/api/prestamos` | `GET` · `GET /{id}` · `POST` · `PUT /{id}` · `DELETE /{id}` |
 | Donaciones | `/api/donaciones` | `GET` · `GET /{id}` · `POST` · `PUT /{id}` · `DELETE /{id}` |
 
+Además, `GET /api/libros/{id}/disponibilidad` devuelve los ejemplares totales, prestados y disponibles de un libro.
+
 - Los préstamos se devuelven con los datos del **libro y del usuario** incluidos.
 - Crear un préstamo o una donación sobre un libro o usuario que no existe devuelve `400` con un mensaje claro.
+
+### 📦 Reglas de stock
+
+- `Cantidad` son los ejemplares que tiene el club; un préstamo **activo** (estado distinto de `Devuelto`) ocupa uno.
+- Prestar un libro sin ejemplares disponibles devuelve `409 Conflict`; devolver el préstamo libera el ejemplar.
+- Las **donaciones suman ejemplares** al libro; borrarlas o editarlas los recalcula, sin dejar nunca menos ejemplares que préstamos activos (`409`).
+- Toda esta lógica vive en `Services/StockService.cs` y se desarrolló con **TDD**: primero los tests (`StockTests.cs`), después el código.
 
 En [`BibliotecaAPI/BibliotecaAPI.http`](BibliotecaAPI/BibliotecaAPI.http) tienes peticiones de ejemplo listas para lanzar desde Visual Studio o VS Code.
 
@@ -168,6 +177,7 @@ BibliotecaAPI/
 ├── DTOs/          # Objetos de entrada con validación
 ├── Data/          # DbContext y configuración de relaciones
 ├── Migrations/    # Migraciones de Entity Framework
+├── Services/      # Reglas de negocio (stock)
 ├── Models/        # Entidades
 ├── Dockerfile
 └── Program.cs
@@ -181,7 +191,7 @@ docker-compose.yml
 
 ## 🛣️ Próximos pasos
 
-- [ ] Lógica de stock: que préstamos y donaciones actualicen los ejemplares disponibles
+- [x] Lógica de stock: préstamos y donaciones actualizan los ejemplares disponibles (con TDD)
 - [x] Tests de integración con xUnit y CI con GitHub Actions
 - [ ] Autenticación con JWT
 - [ ] Paginación y búsqueda en `GET /api/libros`
