@@ -1,6 +1,7 @@
-using BibliotecaAPI.Data;
+﻿using BibliotecaAPI.Data;
 using BibliotecaAPI.DTOs;
 using BibliotecaAPI.Models;
+using BibliotecaAPI.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,10 +12,12 @@ namespace BibliotecaAPI.Controllers
     public class PrestamosController : ControllerBase
     {
         private readonly BibliotecaContext _context;
+        private readonly StockService _stock;
 
-        public PrestamosController(BibliotecaContext context)
+        public PrestamosController(BibliotecaContext context, StockService stock)
         {
             _context = context;
+            _stock = stock;
         }
 
         // GET: api/prestamos
@@ -56,15 +59,10 @@ namespace BibliotecaAPI.Controllers
                 return error;
             }
 
-            if (!string.Equals(dto.Estado, "Devuelto", StringComparison.OrdinalIgnoreCase))
+            var sinStock = await _stock.ComprobarPrestamoAsync(dto.LibrosId, dto.Estado);
+            if (sinStock != null)
             {
-                var libro = await _context.Libros.FindAsync(dto.LibrosId);
-                var activos = await _context.Prestados
-                    .CountAsync(p => p.LibrosId == dto.LibrosId && p.Estado.ToLower() != "devuelto");
-                if (activos >= libro!.Cantidad)
-                {
-                    return Conflict($"No quedan ejemplares disponibles de «{libro.Titulo}».");
-                }
+                return Conflict(sinStock);
             }
 
             var prestamo = new Prestado
@@ -98,15 +96,10 @@ namespace BibliotecaAPI.Controllers
                 return error;
             }
 
-            if (!string.Equals(dto.Estado, "Devuelto", StringComparison.OrdinalIgnoreCase))
+            var sinStock = await _stock.ComprobarPrestamoAsync(dto.LibrosId, dto.Estado, prestamoId: id);
+            if (sinStock != null)
             {
-                var libro = await _context.Libros.FindAsync(dto.LibrosId);
-                var otrosActivos = await _context.Prestados
-                    .CountAsync(p => p.LibrosId == dto.LibrosId && p.PrestadosId != id && p.Estado.ToLower() != "devuelto");
-                if (otrosActivos >= libro!.Cantidad)
-                {
-                    return Conflict($"No quedan ejemplares disponibles de «{libro.Titulo}».");
-                }
+                return Conflict(sinStock);
             }
 
             prestamo.LibrosId = dto.LibrosId;

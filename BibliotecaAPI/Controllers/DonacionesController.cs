@@ -1,6 +1,7 @@
 ﻿using BibliotecaAPI.Data;
 using BibliotecaAPI.DTOs;
 using BibliotecaAPI.Models;
+using BibliotecaAPI.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,10 +12,12 @@ namespace BibliotecaAPI.Controllers
     public class DonacionesController : ControllerBase
     {
         private readonly BibliotecaContext _context;
+        private readonly StockService _stock;
 
-        public DonacionesController(BibliotecaContext context)
+        public DonacionesController(BibliotecaContext context, StockService stock)
         {
             _context = context;
+            _stock = stock;
         }
 
         // GET: api/donaciones
@@ -55,8 +58,7 @@ namespace BibliotecaAPI.Controllers
                 CantidadDonada = dto.CantidadDonada
             };
 
-            var libro = await _context.Libros.FindAsync(dto.LibrosId);
-            libro!.Cantidad += dto.CantidadDonada;
+            await _stock.AjustarEjemplaresAsync(dto.LibrosId, dto.CantidadDonada);
 
             _context.Donaciones.Add(donacion);
             await _context.SaveChangesAsync();
@@ -79,16 +81,12 @@ namespace BibliotecaAPI.Controllers
                 return BadRequest($"No existe el libro con id {dto.LibrosId}.");
             }
 
-            var libroAnterior = await _context.Libros.FindAsync(donacion.LibrosId);
-            libroAnterior!.Cantidad -= donacion.CantidadDonada;
-            var libroNuevo = await _context.Libros.FindAsync(dto.LibrosId);
-            libroNuevo!.Cantidad += dto.CantidadDonada;
-
-            var prestadosAnterior = await _context.Prestados
-                .CountAsync(p => p.LibrosId == libroAnterior.LibrosId && p.Estado.ToLower() != "devuelto");
-            if (libroAnterior.Cantidad < prestadosAnterior)
+            // Se deshace la donación anterior y se aplica la nueva (puede cambiar de libro)
+            await _stock.AjustarEjemplaresAsync(dto.LibrosId, dto.CantidadDonada);
+            var conflicto = await _stock.AjustarEjemplaresAsync(donacion.LibrosId, -donacion.CantidadDonada);
+            if (conflicto != null)
             {
-                return Conflict($"«{libroAnterior.Titulo}» se quedaría con menos ejemplares que préstamos activos.");
+                return Conflict(conflicto);
             }
 
             donacion.LibrosId = dto.LibrosId;
@@ -111,13 +109,10 @@ namespace BibliotecaAPI.Controllers
                 return NotFound();
             }
 
-            var libro = await _context.Libros.FindAsync(donacion.LibrosId);
-            libro!.Cantidad -= donacion.CantidadDonada;
-            var prestados = await _context.Prestados
-                .CountAsync(p => p.LibrosId == libro.LibrosId && p.Estado.ToLower() != "devuelto");
-            if (libro.Cantidad < prestados)
+            var conflicto = await _stock.AjustarEjemplaresAsync(donacion.LibrosId, -donacion.CantidadDonada);
+            if (conflicto != null)
             {
-                return Conflict($"«{libro.Titulo}» se quedaría con menos ejemplares que préstamos activos.");
+                return Conflict(conflicto);
             }
 
             _context.Donaciones.Remove(donacion);
