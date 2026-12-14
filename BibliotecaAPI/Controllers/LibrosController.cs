@@ -1,4 +1,5 @@
 using BibliotecaAPI.Data;
+using BibliotecaAPI.DTOs;
 using BibliotecaAPI.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -35,6 +36,22 @@ namespace BibliotecaAPI.Controllers
             }
 
             return libro;
+        }
+
+        // GET: api/libros/{id}/disponibilidad
+        [HttpGet("{id}/disponibilidad")]
+        public async Task<ActionResult<DisponibilidadDTO>> GetDisponibilidad(int id)
+        {
+            var libro = await _context.Libros.FindAsync(id);
+            if (libro == null)
+            {
+                return NotFound();
+            }
+
+            var prestados = await _context.Prestados
+                .CountAsync(p => p.LibrosId == id && p.Estado.ToLower() != "devuelto");
+
+            return new DisponibilidadDTO(id, libro.Cantidad, prestados, libro.Cantidad - prestados);
         }
 
         // POST: api/libros

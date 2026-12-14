@@ -56,6 +56,17 @@ namespace BibliotecaAPI.Controllers
                 return error;
             }
 
+            if (!string.Equals(dto.Estado, "Devuelto", StringComparison.OrdinalIgnoreCase))
+            {
+                var libro = await _context.Libros.FindAsync(dto.LibrosId);
+                var activos = await _context.Prestados
+                    .CountAsync(p => p.LibrosId == dto.LibrosId && p.Estado.ToLower() != "devuelto");
+                if (activos >= libro!.Cantidad)
+                {
+                    return Conflict($"No quedan ejemplares disponibles de «{libro.Titulo}».");
+                }
+            }
+
             var prestamo = new Prestado
             {
                 LibrosId = dto.LibrosId,
@@ -85,6 +96,17 @@ namespace BibliotecaAPI.Controllers
             if (error != null)
             {
                 return error;
+            }
+
+            if (!string.Equals(dto.Estado, "Devuelto", StringComparison.OrdinalIgnoreCase))
+            {
+                var libro = await _context.Libros.FindAsync(dto.LibrosId);
+                var otrosActivos = await _context.Prestados
+                    .CountAsync(p => p.LibrosId == dto.LibrosId && p.PrestadosId != id && p.Estado.ToLower() != "devuelto");
+                if (otrosActivos >= libro!.Cantidad)
+                {
+                    return Conflict($"No quedan ejemplares disponibles de «{libro.Titulo}».");
+                }
             }
 
             prestamo.LibrosId = dto.LibrosId;

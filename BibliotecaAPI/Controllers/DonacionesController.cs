@@ -1,4 +1,4 @@
-using BibliotecaAPI.Data;
+﻿using BibliotecaAPI.Data;
 using BibliotecaAPI.DTOs;
 using BibliotecaAPI.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -55,6 +55,9 @@ namespace BibliotecaAPI.Controllers
                 CantidadDonada = dto.CantidadDonada
             };
 
+            var libro = await _context.Libros.FindAsync(dto.LibrosId);
+            libro!.Cantidad += dto.CantidadDonada;
+
             _context.Donaciones.Add(donacion);
             await _context.SaveChangesAsync();
 
@@ -76,6 +79,18 @@ namespace BibliotecaAPI.Controllers
                 return BadRequest($"No existe el libro con id {dto.LibrosId}.");
             }
 
+            var libroAnterior = await _context.Libros.FindAsync(donacion.LibrosId);
+            libroAnterior!.Cantidad -= donacion.CantidadDonada;
+            var libroNuevo = await _context.Libros.FindAsync(dto.LibrosId);
+            libroNuevo!.Cantidad += dto.CantidadDonada;
+
+            var prestadosAnterior = await _context.Prestados
+                .CountAsync(p => p.LibrosId == libroAnterior.LibrosId && p.Estado.ToLower() != "devuelto");
+            if (libroAnterior.Cantidad < prestadosAnterior)
+            {
+                return Conflict($"«{libroAnterior.Titulo}» se quedaría con menos ejemplares que préstamos activos.");
+            }
+
             donacion.LibrosId = dto.LibrosId;
             donacion.Donante = dto.Donante;
             donacion.FechaDonacion = dto.FechaDonacion;
@@ -94,6 +109,15 @@ namespace BibliotecaAPI.Controllers
             if (donacion == null)
             {
                 return NotFound();
+            }
+
+            var libro = await _context.Libros.FindAsync(donacion.LibrosId);
+            libro!.Cantidad -= donacion.CantidadDonada;
+            var prestados = await _context.Prestados
+                .CountAsync(p => p.LibrosId == libro.LibrosId && p.Estado.ToLower() != "devuelto");
+            if (libro.Cantidad < prestados)
+            {
+                return Conflict($"«{libro.Titulo}» se quedaría con menos ejemplares que préstamos activos.");
             }
 
             _context.Donaciones.Remove(donacion);
