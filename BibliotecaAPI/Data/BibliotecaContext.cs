@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using BibliotecaAPI.Models;
 
 namespace BibliotecaAPI.Data
@@ -12,6 +12,7 @@ namespace BibliotecaAPI.Data
         public DbSet<Donacion> Donaciones { get; set; }
         public DbSet<Usuario> Usuarios { get; set; }
         public DbSet<Prestado> Prestados { get; set; }
+        public DbSet<Cuenta> Cuentas { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -27,6 +28,14 @@ namespace BibliotecaAPI.Data
             
             modelBuilder.Entity<Libro>()
                 .HasKey(l => l.LibrosId);
+
+            // Un email solo puede tener una cuenta (lo garantiza también la base de datos)
+            modelBuilder.Entity<Cuenta>(c =>
+            {
+                c.HasKey(x => x.CuentaId);
+                c.Property(x => x.Email).HasMaxLength(200);
+                c.HasIndex(x => x.Email).IsUnique();
+            });
 
             // Configuración de la relación entre Donacion y Libro
             modelBuilder.Entity<Donacion>()

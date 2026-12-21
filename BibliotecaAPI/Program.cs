@@ -1,6 +1,12 @@
-using BibliotecaAPI.Data;
+﻿using BibliotecaAPI.Data;
+using BibliotecaAPI.Models;
 using BibliotecaAPI.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -25,9 +31,60 @@ builder.Services.AddCors(options =>
 // Reglas de stock (una instancia por petición, igual que el DbContext que utiliza)
 builder.Services.AddScoped<StockService>();
 
+// ---------- Autenticación con JWT ----------
+// La clave que firma los tokens tampoco va en el repositorio:
+// En local:  dotnet user-secrets set "Jwt:Key" "una-clave-larga-de-al-menos-32-caracteres"
+// En Docker: variable de entorno Jwt__Key (ver docker-compose.yml)
+var jwt = builder.Configuration.GetSection(JwtOptions.Seccion).Get<JwtOptions>() ?? new JwtOptions();
+if (jwt.Key.Length < 32)
+{
+    throw new InvalidOperationException(
+        "Falta la clave 'Jwt:Key' o tiene menos de 32 caracteres. Configúrala con user-secrets o con la variable de entorno Jwt__Key.");
+}
+builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.Seccion));
+builder.Services.AddSingleton<TokenService>();
+builder.Services.AddSingleton<IPasswordHasher<Cuenta>, PasswordHasher<Cuenta>>();
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        // Qué se comprueba en cada petición antes de aceptar el token
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwt.Issuer,
+            ValidateAudience = true,
+            ValidAudience = jwt.Audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = jwt.ClaveDeFirma(),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromMinutes(1),
+        };
+    });
+
+// Seguro por defecto: todo endpoint exige iniciar sesión salvo los marcados con [AllowAnonymous]
+builder.Services.AddAuthorizationBuilder()
+    .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(c =>
+{
+    // Botón "Authorize" en Swagger para pegar el token y probar los endpoints protegidos
+    var esquema = new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Description = "Pega aquí el token que devuelve POST /api/auth/login",
+        Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" },
+    };
+    c.AddSecurityDefinition("Bearer", esquema);
+    c.AddSecurityRequirement(new OpenApiSecurityRequirement { [esquema] = Array.Empty<string>() });
+});
 
 var app = builder.Build();
 
@@ -53,6 +110,8 @@ else
     app.UseHttpsRedirection();
 }
 
+// El orden importa: primero se identifica quién llama (token) y después se decide si puede pasar
+app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 

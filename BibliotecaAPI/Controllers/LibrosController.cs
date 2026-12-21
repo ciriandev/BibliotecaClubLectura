@@ -2,6 +2,7 @@
 using BibliotecaAPI.DTOs;
 using BibliotecaAPI.Models;
 using BibliotecaAPI.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -22,6 +23,7 @@ namespace BibliotecaAPI.Controllers
 
         // GET: api/libros
         [HttpGet]
+        [AllowAnonymous] // el catálogo es público
         public async Task<ActionResult<IEnumerable<Libro>>> GetLibros()
         {
             return await _context.Libros.ToListAsync();
@@ -29,6 +31,7 @@ namespace BibliotecaAPI.Controllers
 
         // GET: api/libros/{id}
         [HttpGet("{id}")]
+        [AllowAnonymous] // el catálogo es público
         public async Task<ActionResult<Libro>> GetLibro(int id)
         {
             var libro = await _context.Libros.FindAsync(id);
@@ -43,6 +46,7 @@ namespace BibliotecaAPI.Controllers
 
         // GET: api/libros/{id}/disponibilidad
         [HttpGet("{id}/disponibilidad")]
+        [AllowAnonymous] // el catálogo es público
         public async Task<ActionResult<DisponibilidadDTO>> GetDisponibilidad(int id)
         {
             var disponibilidad = await _stock.ObtenerDisponibilidadAsync(id);

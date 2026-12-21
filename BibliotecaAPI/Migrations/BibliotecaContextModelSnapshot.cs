@@ -22,6 +22,31 @@ namespace BibliotecaAPI.Migrations
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
 
+            modelBuilder.Entity("BibliotecaAPI.Models.Cuenta", b =>
+                {
+                    b.Property<int>("CuentaId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("CuentaId"));
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.HasKey("CuentaId");
+
+                    b.HasIndex("Email")
+                        .IsUnique();
+
+                    b.ToTable("Cuentas");
+                });
+
             modelBuilder.Entity("BibliotecaAPI.Models.Donacion", b =>
                 {
                     b.Property<int>("DonacionesId")

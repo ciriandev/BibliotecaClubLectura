@@ -25,6 +25,9 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__BibliotecaDatabase: "server=db;database=biblioteca_clublectura;user=biblioteca;password=${DB_PASSWORD:-biblioteca_dev}"
+      # Clave para firmar los tokens. El valor por defecto es solo para desarrollo:
+      # en un servidor real define JWT_KEY con una clave propia y larga.
+      Jwt__Key: "${JWT_KEY:-clave-solo-para-desarrollo-cambiala-en-produccion}"
     ports:
       - "5067:8080"
     depends_on:

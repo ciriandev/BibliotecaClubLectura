@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using BibliotecaAPI.Models;
 
@@ -8,15 +9,27 @@ namespace BibliotecaAPI.Tests.Infraestructura;
 /// Clase base de los tests: da un HttpClient conectado a la API en memoria
 /// y métodos para crear datos de prueba en una línea.
 /// Cada clase hija debe llevar [Collection("Api")] para compartir la API (xUnit no hereda ese atributo).
+/// <see cref="Client"/> va con sesión iniciada (lleva el token JWT en todas las peticiones).
 /// </summary>
-public abstract class ApiTestBase
+public abstract class ApiTestBase : IAsyncLifetime
 {
+    private readonly BibliotecaApiFactory _factory;
     protected readonly HttpClient Client;
 
     protected ApiTestBase(BibliotecaApiFactory factory)
     {
+        _factory = factory;
         Client = factory.CreateClient();
     }
+
+    // xUnit lo ejecuta antes de cada test: añade el token a todas las peticiones de Client
+    public async Task InitializeAsync()
+    {
+        var token = await _factory.ObtenerTokenAsync();
+        Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
 
     protected async Task<Libro> CrearLibroAsync(string titulo = "Cien años de soledad", int cantidad = 3)
     {
