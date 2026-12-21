@@ -27,7 +27,7 @@ public class AuthTests : ApiTestBase
         Anonimo = factory.CreateClient();
     }
 
-    private record Token(string Token, DateTime ExpiraEn);
+    private record RespuestaLogin(string Token, DateTime ExpiraEn);
 
     // Un email distinto en cada test para que no choquen entre sí
     private static string EmailNuevo() => $"socio_{Guid.NewGuid():N}@example.com";
@@ -99,7 +99,7 @@ public class AuthTests : ApiTestBase
         var respuesta = await LoginAsync(email);
 
         Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
-        var token = await respuesta.Content.ReadFromJsonAsync<Token>();
+        var token = await respuesta.Content.ReadFromJsonAsync<RespuestaLogin>();
         Assert.Equal(3, token!.Token.Split('.').Length); // cabecera.datos.firma
         Assert.True(token.ExpiraEn > DateTime.UtcNow);
     }
@@ -175,7 +175,7 @@ public class AuthTests : ApiTestBase
     {
         var email = EmailNuevo();
         await RegistrarAsync(email);
-        var token = await (await LoginAsync(email)).Content.ReadFromJsonAsync<Token>();
+        var token = await (await LoginAsync(email)).Content.ReadFromJsonAsync<RespuestaLogin>();
 
         var peticion = new HttpRequestMessage(HttpMethod.Get, "/api/usuarios");
         peticion.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token!.Token);
