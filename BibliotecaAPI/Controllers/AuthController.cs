@@ -30,7 +30,7 @@ namespace BibliotecaAPI.Controllers
         [HttpPost("registro")]
         public async Task<ActionResult<CuentaDTO>> Registro(RegistroDTO dto)
         {
-            var email = dto.Email.Trim().ToLowerInvariant();
+            var email = NormalizarEmail(dto.Email);
             if (await _context.Cuentas.AnyAsync(c => c.Email == email))
             {
                 return Conflict("Ya existe una cuenta con ese email.");
@@ -51,7 +51,7 @@ namespace BibliotecaAPI.Controllers
         [HttpPost("login")]
         public async Task<ActionResult<TokenDTO>> Login(LoginDTO dto)
         {
-            var email = dto.Email.Trim().ToLowerInvariant();
+            var email = NormalizarEmail(dto.Email);
             var cuenta = await _context.Cuentas.SingleOrDefaultAsync(c => c.Email == email);
 
             // Mismo mensaje si no existe el email o si falla la contraseña:
@@ -64,5 +64,8 @@ namespace BibliotecaAPI.Controllers
 
             return _tokens.CrearToken(cuenta);
         }
+
+        // "Ana@Example.com " y "ana@example.com" son la misma cuenta
+        private static string NormalizarEmail(string email) => email.Trim().ToLowerInvariant();
     }
 }

@@ -59,6 +59,7 @@ Requisitos: [.NET 9 SDK](https://dotnet.microsoft.com/download) y MySQL 8.
 ```bash
 cd BibliotecaAPI
 dotnet user-secrets set "ConnectionStrings:BibliotecaDatabase" "server=localhost;database=biblioteca_clublectura;user=TU_USUARIO;password=TU_CONTRASEÑA"
+dotnet user-secrets set "Jwt:Key" "una-clave-secreta-larga-de-al-menos-32-caracteres"
 dotnet run --launch-profile http
 ```
 
@@ -72,6 +73,7 @@ El proyecto `BibliotecaAPI.Tests` contiene **tests de integración con xUnit**: 
 
 - Usan un **MySQL de verdad**: cada ejecución crea una base de datos temporal con nombre único (aplicando las migraciones) y la borra al terminar.
 - Cubren el CRUD de libros, usuarios, préstamos y donaciones, la validación de los DTOs (`400 Bad Request`) y los casos de recurso inexistente (`404`).
+- Comprueban la **autenticación**: registro, login, contraseñas guardadas con hash y qué endpoints exigen token (`AuthTests.cs`).
 - Incluyen un **test de regresión** para un bug corregido (borrar un usuario eliminaba un libro).
 
 Para ejecutarlos en local, indica la conexión a tu servidor MySQL (sin base de datos) en una variable de entorno:
@@ -82,6 +84,23 @@ dotnet test
 ```
 
 En GitHub, el workflow [`ci.yml`](.github/workflows/ci.yml) levanta un contenedor de MySQL 8, compila la solución y ejecuta los tests en cada push y pull request.
+
+---
+
+## 🔐 Autenticación (JWT)
+
+| Ruta | Qué hace |
+|---|---|
+| `POST /api/auth/registro` | Crea una cuenta (`email` y `password` de al menos 8 caracteres). `409` si el email ya existe |
+| `POST /api/auth/login` | Devuelve un **token JWT** válido durante 2 horas. `401` si las credenciales no son correctas |
+
+El token se envía en cada petición con la cabecera `Authorization: Bearer <token>`. En Swagger, pulsa **Authorize** y pégalo.
+
+- **Seguro por defecto**: todos los endpoints exigen token (*fallback policy*) salvo los marcados con `[AllowAnonymous]`.
+- **Público**: el catálogo (`GET /api/libros`, `GET /api/libros/{id}` y su disponibilidad) y el propio registro/login.
+- **Con token**: usuarios, préstamos y donaciones (contienen datos personales) y cualquier escritura.
+- Las contraseñas se guardan con **hash PBKDF2 y sal** (`PasswordHasher` de ASP.NET Core Identity), nunca en claro.
+- La clave que firma los tokens (`Jwt:Key`) no está en el repositorio: se configura con *user-secrets* o la variable `Jwt__Key`.
 
 ---
 
@@ -115,6 +134,7 @@ Ejemplo: registrar un préstamo
 ```http
 POST /api/prestamos
 Content-Type: application/json
+Authorization: Bearer <token>
 
 {
   "librosId": 1,
@@ -173,11 +193,11 @@ erDiagram
 .github/workflows/ci.yml   # Pipeline de integración continua
 BibliotecaClubLectura.sln
 BibliotecaAPI/
-├── Controllers/   # Endpoints REST (Libros, Usuarios, Préstamos, Donaciones)
+├── Controllers/   # Endpoints REST (Auth, Libros, Usuarios, Préstamos, Donaciones)
 ├── DTOs/          # Objetos de entrada con validación
 ├── Data/          # DbContext y configuración de relaciones
 ├── Migrations/    # Migraciones de Entity Framework
-├── Services/      # Reglas de negocio (stock)
+├── Services/      # Reglas de negocio (stock) y generación de tokens JWT
 ├── Models/        # Entidades
 ├── Dockerfile
 └── Program.cs
@@ -193,7 +213,8 @@ docker-compose.yml
 
 - [x] Lógica de stock: préstamos y donaciones actualizan los ejemplares disponibles (con TDD)
 - [x] Tests de integración con xUnit y CI con GitHub Actions
-- [ ] Autenticación con JWT
+- [x] Autenticación con JWT: registro, login y endpoints protegidos (con TDD)
+- [ ] Roles: que solo un administrador pueda crear cuentas y borrar datos
 - [ ] Paginación y búsqueda en `GET /api/libros`
 
 ---
